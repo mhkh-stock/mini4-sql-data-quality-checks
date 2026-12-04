@@ -54,7 +54,10 @@ Python 3.12.3 + SQLite 3.45.1.
   1, 2, 1, 1, 2) — 13 defects total, none missed, none double-counted
   across checks (query 08 deliberately excludes query 06's orphan line).
 - Verified outputs are saved in `outputs/` (one `.txt` per query);
-  `run_queries.py` re-asserts all of the above on every run.
+  `run_queries.py` re-asserts all of the above on every run, plus 3
+  repo-hygiene checks (`.gitignore` ignores every `.db` file with no
+  exception re-including one; the local file inventory matches the
+  live file count README states) — 13 checks in total, all green.
 
 ## Limits
 
@@ -76,7 +79,7 @@ Python 3.12.3 + SQLite 3.45.1.
 ## Published
 
 Live on GitHub: https://github.com/mhkh-stock/mini4-sql-data-quality-checks
-(published 3 Nov 2026, 25 files live). The built `data/demo.db` is
-intentionally not uploaded — it is left dirty on purpose locally so
-every check keeps finding its defects; rebuild it any time with
-`python3 run_queries.py`.
+(published 3 Nov 2026, 27 files live). The built `data/demo.db` is
+intentionally not uploaded — `.gitignore` excludes every `.db` file —
+it is left dirty on purpose locally so every check keeps finding its
+defects; rebuild it any time with `python3 run_queries.py`.

@@ -23,10 +23,33 @@ for i in range(1, 11):
     ok = len(rows) == expected[i]
     print(("PASS " if ok else "FAIL ") + f"query {i:02d} ({files[0].name}): {len(rows)} rows, expected {expected[i]}")
     if not ok: fails.append(i)
+# repo-hygiene checks (regressions found in the Dec 2026 review week):
+# the .db must stay out of the repo, the file inventory must match the
+# count README states as live, and README must state that count.
+import re as _re
+_gitignore = (BASE / ".gitignore").read_text().splitlines()
+_hygiene = [
+    ("gitignore: no exception re-includes a .db file",
+     not any(l.startswith("!") and l.rstrip().endswith(".db") for l in _gitignore)),
+    ("gitignore: every .db file is ignored",
+     any(l.strip() == "*.db" for l in _gitignore)),
+]
+_inventory = [p for p in BASE.rglob("*") if p.is_file()
+              and p.name != "demo.db"
+              and "__pycache__" not in p.parts and ".venv" not in p.parts]
+_readme = (BASE / "README.md").read_text()
+_m = _re.search(r"(\d+) files live", _readme)
+_hygiene.append((f"repo file inventory is {len(_inventory)} files (excl. demo.db), "
+                 f"README states {_m.group(1) if _m else 'no count'}",
+                 _m is not None and len(_inventory) == int(_m.group(1))))
+for _name, _ok in _hygiene:
+    print(("PASS " if _ok else "FAIL ") + _name)
+    if not _ok:
+        fails.append(_name)
 # cross-checks: clean tables are not empty, totals still reconcile where defined
 print("customers:", con.execute("SELECT COUNT(*) FROM customers").fetchone()[0])
 print("products:", con.execute("SELECT COUNT(*) FROM products").fetchone()[0])
 print("orders:", con.execute("SELECT COUNT(*) FROM orders").fetchone()[0])
 print("lines:", con.execute("SELECT COUNT(*) FROM order_lines").fetchone()[0])
-print(f"\n{len(fails)} failures" if fails else "\nALL CHECKS PASS")
+print(f"\n{len(fails)} failures" if fails else "\nALL 13 CHECKS PASS (10 queries + 3 repo-hygiene)")
 sys.exit(1 if fails else 0)
