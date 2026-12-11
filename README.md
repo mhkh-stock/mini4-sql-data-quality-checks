@@ -57,7 +57,7 @@ Python 3.12.3 + SQLite 3.45.1.
   `run_queries.py` re-asserts all of the above on every run, plus 3
   repo-hygiene checks (`.gitignore` ignores every `.db` file with no
   exception re-including one; the local file inventory matches the
-  live file count README states) — 13 checks in total, all green.
+  live file count README states) — 17 checks in total, all green.
 
 ## Limits
 

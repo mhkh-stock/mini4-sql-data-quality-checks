@@ -51,5 +51,29 @@ print("customers:", con.execute("SELECT COUNT(*) FROM customers").fetchone()[0])
 print("products:", con.execute("SELECT COUNT(*) FROM products").fetchone()[0])
 print("orders:", con.execute("SELECT COUNT(*) FROM orders").fetchone()[0])
 print("lines:", con.execute("SELECT COUNT(*) FROM order_lines").fetchone()[0])
-print(f"\n{len(fails)} failures" if fails else "\nALL 13 CHECKS PASS (10 queries + 3 repo-hygiene)")
+# Variant regressions: defects the planted seed does not contain.
+var = sqlite3.connect(":memory:")
+con.backup(var)
+var.executescript(
+    "INSERT INTO customers VALUES (7,'Blank',' ','','Lahore'),"
+    "(8,'Case','AYESHA@example.com','1','Lahore');"
+    "INSERT INTO products VALUES (7,' sku-101 ','Twin Two',100);"
+    "INSERT INTO orders VALUES (7,999,'2026-05-01');"
+    "INSERT INTO order_lines VALUES (10,999,1,1,4200);")
+def vq(i):
+    f = sorted((BASE / "sql").glob(f"{i:02d}_*.sql"))[0]
+    return var.execute(f.read_text()).fetchall()
+_variant = [
+    ("variant: duplicate email catches case variant", len(vq(1)) == 1 and vq(1)[0][1] == 3),
+    ("variant: blank email/phone counts as missing", any(r[0] == 7 for r in vq(2))),
+    ("variant: duplicate SKU catches case/space variant", any(r[0] == "SKU-101" for r in vq(4))),
+    ("variant: orphan line + orphan order (unknown customer) caught",
+     any(r[0] == 10 for r in vq(6)) and any(r[0] == "orphan_order" and r[1] == 7 for r in vq(10))),
+]
+for _name, _ok in _variant:
+    print(("PASS " if _ok else "FAIL ") + _name)
+    if not _ok:
+        fails.append(_name)
+var.close()
+print(f"\n{len(fails)} failures" if fails else "\nALL 17 CHECKS PASS (10 queries + 3 repo-hygiene + 4 variant)")
 sys.exit(1 if fails else 0)
